@@ -1,0 +1,67 @@
+service: todo
+
+custom:
+  todosTableName: ${self:service}-${sls:stage}-todos
+
+provider:
+  name: aws
+  region: eu-north-1
+  runtime: nodejs24.x
+  architecture: arm64
+  environment:
+    TODOS_TABLE_NAME: ${self:custom.todosTableName}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:Query
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource:
+            - !GetAtt TodosTable.Arn
+
+functions:
+  createTodo:
+    handler: src/functions/todos/createTodo.lambdaHandler
+    events:
+      - httpApi:
+          path: /todo
+          method: post
+  getTodos:
+    handler: src/functions/todos/getTodos.lambdaHandler
+    events:
+      - httpApi:
+          path: /todos
+          method: get
+  updateTodo:
+    handler: src/functions/todos/updateTodo.lambdaHandler
+    events:
+      - httpApi:
+          path: /todo/{id}
+          method: patch
+  deleteTodo:
+    handler: src/functions/todos/deleteTodo.lambdaHandler
+    events:
+      - httpApi:
+          path: /todo/{id}
+          method: delete
+
+resources:
+  Resources:
+    TodosTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.todosTableName}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: todoId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: todoId
+            KeyType: RANGE

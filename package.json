@@ -1,0 +1,20 @@
+{
+  "name": "todo-events-api",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "db:up": "docker compose up -d dynamodb-local",
+    "db:init": "node src/db/initLocalTable.mjs",
+    "start:local": "node local-server.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/client-eventbridge": "^3.700.0",
+    "@aws-sdk/client-sns": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  },
+  "devDependencies": {
+    "serverless": "^4.0.0"
+  }
+}
