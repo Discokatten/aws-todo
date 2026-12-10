@@ -9,9 +9,8 @@ export async function lambdaHandler(event) {
     const todo =
       typeof event.body === 'string' ? JSON.parse(event.body) : event.body;
 
-    // Calculate time 1 hour from now in ISO format (e.g., YYYY-MM-DDTHH:mm:ssZ)
-    const fireTime = new Date(Date.now());
-    // const fireTime = new Date(Date.now() + 60 * 60 * 1000);
+    // Calculate time 1 hour from now in ISO format, for sending reminder
+    const fireTime = new Date(Date.now() + 60 * 60 * 1000);
     const scheduleTime = fireTime.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
     const scheduleName = `todo-reminder-${todo.id}-${Date.now()}`;
