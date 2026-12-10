@@ -2,8 +2,6 @@ import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
 
 const snsClient = new SNSClient('eu-north-1');
 
-const TOPIC_ARN = 'arn:aws:sns:eu-north-1:977778967223:send-reminder-dev';
-
 export async function lambdaHandler(event) {
   console.log('EventBridge event received:', JSON.stringify(event, null, 2));
 
@@ -11,13 +9,16 @@ export async function lambdaHandler(event) {
     typeof event.detail === 'string'
       ? JSON.parse(event.detail)
       : (event.detail ?? event);
+  const topicArn = process.env.TODO_REMINDER_TOPIC_ARN;
+  if (!topicArn) {
+    throw new Error('TODO_REMINDER_TOPIC_ARN is not configured');
+  }
 
   const command = new PublishCommand({
-    TopicArn: TOPIC_ARN,
+    TopicArn: topicArn,
     Subject: 'Todo reminder',
     Message: JSON.stringify({
       id: detail.id,
-      userId: detail.userId,
       text: detail.text,
     }),
   });

@@ -1,7 +1,5 @@
 import { updateTodoRecord } from '../../db/todoRepository.mjs';
 
-const DEFAULT_USER_ID = 'default';
-
 export async function lambdaHandler(event) {
   try {
     const todoId = event.pathParameters?.id?.trim();
@@ -11,7 +9,7 @@ export async function lambdaHandler(event) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           success: false,
-          error: 'Path-parametern "id" saknas',
+          error: 'Id saknas',
         }),
       };
     }
@@ -45,7 +43,7 @@ export async function lambdaHandler(event) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             success: false,
-            error: 'Fältet "completed" måste vara en boolean',
+            error: 'Fältet "completed" måste vara true eller false',
           }),
         };
       }
@@ -63,7 +61,7 @@ export async function lambdaHandler(event) {
       };
     }
 
-    const updated = await updateTodoRecord(DEFAULT_USER_ID, todoId, updates);
+    const updated = await updateTodoRecord(todoId, updates);
     if (!updated) {
       return {
         statusCode: 404,

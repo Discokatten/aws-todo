@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { createTodoRecord } from '../../db/todoRepository.mjs';
-
-const DEFAULT_USER_ID = 'default';
+import {
+  createTodoRecord,
+  getNextTodoId,
+} from '../../db/todoRepository.mjs';
 
 export async function lambdaHandler(event) {
   try {
@@ -22,9 +22,9 @@ export async function lambdaHandler(event) {
       };
     }
 
+    const todoId = await getNextTodoId();
     const todo = await createTodoRecord({
-      userId: DEFAULT_USER_ID,
-      todoId: randomUUID(),
+      todoId,
       text,
       completed: false,
       createdAt: new Date().toISOString(),

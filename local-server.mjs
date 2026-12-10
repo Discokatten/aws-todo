@@ -8,11 +8,13 @@ process.env.TODOS_TABLE_NAME = 'todo-local-todos';
 const [
   { lambdaHandler: createTodoHandler },
   { lambdaHandler: getTodosHandler },
+  { lambdaHandler: getTodoHandler },
   { lambdaHandler: updateTodoHandler },
   { lambdaHandler: deleteTodoHandler },
 ] = await Promise.all([
   import('./src/functions/todos/createTodo.mjs'),
   import('./src/functions/todos/getTodos.mjs'),
+  import('./src/functions/todos/getTodo.mjs'),
   import('./src/functions/todos/updateTodo.mjs'),
   import('./src/functions/todos/deleteTodo.mjs'),
 ]);
@@ -74,13 +76,18 @@ const server = http.createServer(async (req, res) => {
     }
 
     const todoIdMatch = pathname.match(/^\/todo\/([^/]+)$/);
-    if (todoIdMatch && (method === 'PATCH' || method === 'DELETE')) {
+    if (
+      todoIdMatch &&
+      (method === 'GET' || method === 'PATCH' || method === 'DELETE')
+    ) {
       const id = decodeURIComponent(todoIdMatch[1]);
       const event = buildApiEvent(req, rawBody, { id });
       const result =
-        method === 'PATCH'
-          ? await updateTodoHandler(event)
-          : await deleteTodoHandler(event);
+        method === 'GET'
+          ? await getTodoHandler(event)
+          : method === 'PATCH'
+            ? await updateTodoHandler(event)
+            : await deleteTodoHandler(event);
       return sendLambdaResponse(res, result);
     }
 
@@ -99,5 +106,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Lokal Todo-API kör på http://localhost:${PORT}`);
+  console.log(`Kör på http://localhost:${PORT}`);
 });

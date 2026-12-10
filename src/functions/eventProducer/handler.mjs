@@ -2,10 +2,10 @@ import {
   EventBridgeClient,
   PutEventsCommand,
 } from '@aws-sdk/client-eventbridge';
-import { createTodoRecord } from '../../db/todoRepository.mjs';
-
-const DEFAULT_USER_ID = 'default';
-let nextTodoId = 1;
+import {
+  createTodoRecord,
+  getNextTodoId,
+} from '../../db/todoRepository.mjs';
 
 const ebClient = new EventBridgeClient({
   region: process.env.AWS_REGION || 'eu-north-1',
@@ -30,14 +30,18 @@ export async function lambdaHandler(event) {
       };
     }
 
-    const todoId = String(nextTodoId++);
+    const todoId = await getNextTodoId();
     const todo = await createTodoRecord({
-      userId: DEFAULT_USER_ID,
       todoId,
       text,
       completed: false,
       createdAt: new Date().toISOString(),
     });
+
+    const eventBusName = process.env.EVENT_BUS_NAME;
+    if (!eventBusName) {
+      throw new Error('EVENT_BUS_NAME is not configured');
+    }
 
     const response = await ebClient.send(
       new PutEventsCommand({
@@ -50,11 +54,17 @@ export async function lambdaHandler(event) {
               id: todo.todoId,
               text: todo.text,
             }),
-            EventBusName: 'default',
+            EventBusName: eventBusName,
           },
         ],
       }),
     );
+    const eventEntry = response.Entries?.[0];
+    if (response.FailedEntryCount || !eventEntry?.EventId) {
+      throw new Error(
+        `EventBridge failed to publish the todo event: ${eventEntry?.ErrorMessage ?? 'unknown error'}`,
+      );
+    }
 
     return {
       statusCode: 201,
@@ -62,7 +72,7 @@ export async function lambdaHandler(event) {
       body: JSON.stringify({
         success: true,
         todo,
-        eventId: response.Entries?.[0]?.EventId,
+        eventId: eventEntry.EventId,
       }),
     };
   } catch (error) {

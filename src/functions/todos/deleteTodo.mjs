@@ -1,7 +1,5 @@
 import { deleteTodoRecord } from '../../db/todoRepository.mjs';
 
-const DEFAULT_USER_ID = 'default';
-
 export async function lambdaHandler(event) {
   try {
     const todoId = event.pathParameters?.id?.trim();
@@ -11,12 +9,12 @@ export async function lambdaHandler(event) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           success: false,
-          error: 'Path-parametern "id" saknas',
+          error: 'Id saknas',
         }),
       };
     }
 
-    const deleted = await deleteTodoRecord(DEFAULT_USER_ID, todoId);
+    const deleted = await deleteTodoRecord(todoId);
     if (!deleted) {
       return {
         statusCode: 404,

@@ -2,6 +2,8 @@ service: todo
 
 custom:
   todosTableName: ${self:service}-${sls:stage}-todos
+  eventBusName: ${self:service}-${sls:stage}-events
+  reminderTopicName: ${self:service}-${sls:stage}-reminders
 
 provider:
   name: aws
@@ -17,10 +19,21 @@ provider:
           Action:
             - dynamodb:PutItem
             - dynamodb:Query
+            - dynamodb:GetItem
             - dynamodb:UpdateItem
             - dynamodb:DeleteItem
           Resource:
             - !GetAtt TodosTable.Arn
+        - Effect: Allow
+          Action:
+            - events:PutEvents
+          Resource:
+            - !GetAtt TodoEventBus.Arn
+        - Effect: Allow
+          Action:
+            - sns:Publish
+          Resource:
+            - !Ref TodoReminderTopic
 
 functions:
   createTodo:
@@ -35,6 +48,12 @@ functions:
       - httpApi:
           path: /todos
           method: get
+  getTodo:
+    handler: src/functions/todos/getTodo.lambdaHandler
+    events:
+      - httpApi:
+          path: /todo/{id}
+          method: get
   updateTodo:
     handler: src/functions/todos/updateTodo.lambdaHandler
     events:
@@ -47,9 +66,37 @@ functions:
       - httpApi:
           path: /todo/{id}
           method: delete
+  eventProducer:
+    handler: src/functions/eventProducer/handler.lambdaHandler
+    environment:
+      EVENT_BUS_NAME: ${self:custom.eventBusName}
+    events:
+      - httpApi:
+          path: /todo/events
+          method: post
+  eventConsumer:
+    handler: src/functions/eventConsumer/handler.lambdaHandler
+    environment:
+      TODO_REMINDER_TOPIC_ARN: !Ref TodoReminderTopic
+    events:
+      - eventBridge:
+          eventBus: ${self:custom.eventBusName}
+          pattern:
+            source:
+              - todo.service
+            detail-type:
+              - Todo
 
 resources:
   Resources:
+    TodoEventBus:
+      Type: AWS::Events::EventBus
+      Properties:
+        Name: ${self:custom.eventBusName}
+    TodoReminderTopic:
+      Type: AWS::SNS::Topic
+      Properties:
+        TopicName: ${self:custom.reminderTopicName}
     TodosTable:
       Type: AWS::DynamoDB::Table
       Properties:

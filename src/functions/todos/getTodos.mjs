@@ -1,10 +1,8 @@
-import { listTodosByUser } from '../../db/todoRepository.mjs';
-
-const DEFAULT_USER_ID = 'default';
+import { listTodos } from '../../db/todoRepository.mjs';
 
 export async function lambdaHandler() {
   try {
-    const todos = await listTodosByUser(DEFAULT_USER_ID);
+    const todos = await listTodos();
 
     return {
       statusCode: 200,
